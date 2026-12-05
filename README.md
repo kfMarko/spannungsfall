@@ -10,7 +10,7 @@ Ein Rechner für den Spannungsfall auf Leitungen. Er läuft im Browser, funktion
 
 Auf der Baustelle will man schnell wissen, ob eine Leitung reicht. Die Formel steht im Tabellenbuch, aber das liegt meistens im Auto. Viele Rechner-Apps sind voll Werbung oder kosten Geld. Dieser Rechner ist kostenlos und quelloffen, und jeder kann nachsehen, wie er rechnet.
 
-## Was er kann
+## Was er kann,
 
 - Wechselstrom (230 V), Drehstrom (400 V) und Gleichstrom, die Spannung lässt sich frei einstellen
 - Eingabe als Strom in A oder als Leistung in kW, mit cos φ
