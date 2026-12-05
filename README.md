@@ -1,16 +1,18 @@
-# Spannungsfall-Rechner
+# Spannungsfall- und Querschnitts-Rechner
 
-Ein Rechner für den Spannungsfall auf Leitungen. Er läuft im Browser, funktioniert am Handy und braucht keine Installation.
+Zwei Rechner für Leitungen: Spannungsfall und Querschnitt. Beide laufen im Browser, funktionieren am Handy und brauchen keine Installation.
 
-**Direkt benutzen:** https://kfmarko.github.io/spannungsfall/
+**Direkt benutzen:**
+- Spannungsfall: https://kfmarko.github.io/spannungsfall/
+- Querschnitt: https://kfmarko.github.io/spannungsfall/querschnitt.html
 
-*English: A free voltage drop calculator for electricians (single-phase, three-phase, DC). Runs in the browser, works on phones, no dependencies, MIT-licensed.*
+*English: A free voltage drop and cable size calculator for electricians (single-phase, three-phase, DC). Runs in the browser, works on phones, no dependencies, MIT-licensed.*
 
 ## Warum
 
 Auf der Baustelle will man schnell wissen, ob eine Leitung reicht. Die Formel steht im Tabellenbuch, aber das liegt meistens im Auto. Viele Rechner-Apps sind voll Werbung oder kosten Geld. Dieser Rechner ist kostenlos und quelloffen, und jeder kann nachsehen, wie er rechnet.
 
-## Was er kann
+## Spannungsfall-Rechner
 
 - Wechselstrom (230 V), Drehstrom (400 V) und Gleichstrom, die Spannung lässt sich frei einstellen
 - Eingabe als Strom in A oder als Leistung in kW, mit cos φ
@@ -30,11 +32,22 @@ Auf der Baustelle will man schnell wissen, ob eine Leitung reicht. Die Formel st
 
 L ist die einfache Leitungslänge in m, A der Querschnitt in mm², κ die Leitfähigkeit: Kupfer 56, Aluminium 35 m/(Ω·mm²) bei 20 °C. Bei 70 °C wird κ über den Temperaturbeiwert umgerechnet (Kupfer 46,8, Aluminium 29,1).
 
-## Grenzen
+### Grenzen
 
-- Er prüft **nur den Spannungsfall**. Strombelastbarkeit nach Verlegeart und Häufung (DIN VDE 0298-4) und die Abschaltbedingungen musst du extra prüfen.
+- Diese Seite prüft **nur den Spannungsfall**. Die Strombelastbarkeit prüft der Querschnitts-Rechner, die Abschaltbedingungen musst du extra prüfen.
 - Der Blindwiderstand der Leitung wird nicht berücksichtigt, wie im Tabellenbuch. Bei großen Querschnitten (etwa ab 50 mm²) und cos φ unter 1 liegt der echte Wert etwas höher.
 - Das Ergebnis ersetzt keine Planung durch eine Elektrofachkraft.
+
+## Querschnitts-Rechner
+
+Bestimmt den kleinsten Querschnitt für Kupferleitungen mit PVC-Isolierung (z. B. NYM), der zwei Bedingungen erfüllt:
+
+1. **Strombelastbarkeit:** I<sub>b</sub> ≤ I<sub>n</sub> ≤ I<sub>z</sub>. I<sub>z</sub> kommt aus den Tabellen der IEC 60364-5-52 (Verlegearten A1, A2, B1, B2, C, E; 2 oder 3 belastete Adern) und wird mit den Faktoren für Umgebungstemperatur und Häufung korrigiert. Bei LS-Schaltern und gG-Sicherungen ist damit auch I<sub>2</sub> ≤ 1,45 · I<sub>z</sub> erfüllt.
+2. **Spannungsfall:** höchstens der eingestellte Grenzwert, gerechnet wie oben.
+
+Der Rechner zeigt, welche Bedingung den Querschnitt bestimmt, und alle Zwischenwerte zum Nachprüfen.
+
+Grenzen: Die Tabellenwerte gelten für 30 °C Umgebung. Die deutsche DIN VDE 0298-4 bezieht sich auf 25 °C, deshalb können einzelne Werte leicht abweichen. Häufung ist für gebündelte Leitungen gerechnet, das ist der strengste Fall. Abschaltbedingung, Kurzschlussfestigkeit und Oberschwingungen prüft der Rechner nicht. Querschnitte gehen bis 120 mm².
 
 ## Im eigenen Code nutzen
 
@@ -55,6 +68,7 @@ mindestQuerschnitt({ netz: '1', strom: 16, laenge: 20, grenzProzent: 3 });
 | `maxLaenge(e)` | größte Länge in m für `grenzProzent` |
 | `stromAusLeistung(e)` | Strom in A aus `leistung` in W |
 | `kappa(material, temperatur)` | Leitfähigkeit in m/(Ω·mm²) |
+| `querschnitt(e)` aus `src/querschnitt.js` | Querschnitt nach Belastbarkeit und Spannungsfall, mit Zwischenwerten |
 
 Optionen in `e`: `netz` (`'1'`, `'3'`, `'dc'`), `spannung`, `strom`, `laenge`, `querschnitt`, `cosphi`, `material` (`'cu'`, `'al'`), `temperatur`.
 

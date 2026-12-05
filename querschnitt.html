@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Querschnitt berechnen: Strombelastbarkeit und Spannungsfall</title>
+<meta name="description" content="Leitungsquerschnitt für Kupferleitungen berechnen: Verlegeart, Umgebungstemperatur, Häufung, Sicherung und Spannungsfall. Kostenlos, im Browser.">
+<meta name="theme-color" content="#24272b">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Quer<span>schnitt</span></h1>
+  <p>Für Kupferleitungen mit PVC-Isolierung, z. B. NYM. Prüft Strombelastbarkeit und Spannungsfall.</p>
+  <nav class="tabs"><a href="./">Spannungsfall</a><a href="querschnitt.html" aria-current="page">Querschnitt</a></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="result" aria-live="polite">
+    <div class="box err" id="box">
+      <div class="pct" id="erg">–</div>
+      <div class="txt" id="verdict"><b>Werte eingeben</b></div>
+    </div>
+  </div>
+
+  <form class="card" id="form" novalidate onsubmit="return false">
+    <h2>Stromkreis</h2>
+    <div class="seg" role="radiogroup" aria-label="Netzart">
+      <label><input type="radio" name="netz" value="1" checked><span>230 V<br>1~</span></label>
+      <label><input type="radio" name="netz" value="3"><span>400 V<br>3~</span></label>
+    </div>
+    <div class="two">
+      <div class="field">
+        <label for="strom">Betriebsstrom I<sub>b</sub></label>
+        <div class="num"><input id="strom" name="strom" type="number" inputmode="decimal" min="0.1" step="any" value="16" required><span class="unit">A</span></div>
+      </div>
+      <div class="field">
+        <label for="schutz">Sicherung I<sub>n</sub></label>
+        <select id="schutz" name="schutz"></select>
+      </div>
+    </div>
+    <small style="color:var(--muted);font-size:13px;margin-top:-8px">LS-Schalter oder gG-Sicherung. „Automatisch“ nimmt die kleinste, die zum Strom passt.</small>
+
+    <h2>Verlegung</h2>
+    <div class="field">
+      <label for="verlegeart">Verlegeart</label>
+      <select id="verlegeart" name="verlegeart"></select>
+      <small id="vaText"></small>
+    </div>
+    <div class="two">
+      <div class="field">
+        <label for="umgebung">Umgebung</label>
+        <select id="umgebung" name="umgebung"></select>
+      </div>
+      <div class="field">
+        <label for="stromkreise">Stromkreise gebündelt</label>
+        <select id="stromkreise" name="stromkreise"></select>
+      </div>
+    </div>
+    <small style="color:var(--muted);font-size:13px;margin-top:-8px">30 °C ist der Bezugswert der Tabelle und liegt auf der sicheren Seite. Häufung: wie viele belastete Stromkreise nebeneinander liegen, diesen eingerechnet.</small>
+
+    <h2>Spannungsfall</h2>
+    <div class="two">
+      <div class="field">
+        <label for="laenge">Länge</label>
+        <div class="num"><input id="laenge" name="laenge" type="number" inputmode="decimal" min="0" step="any" value="20"><span class="unit">m</span></div>
+      </div>
+      <div class="field">
+        <label for="grenz">Grenzwert</label>
+        <div class="num"><input id="grenz" name="grenz" type="number" inputmode="decimal" min="0.1" step="any" value="3" required><span class="unit">%</span></div>
+      </div>
+    </div>
+    <small style="color:var(--muted);font-size:13px;margin-top:-8px">Einfache Länge. Leer lassen, wenn du den Spannungsfall nicht prüfen willst.</small>
+  </form>
+
+  <section class="card" id="details" hidden>
+    <h2>So kommt das Ergebnis zustande</h2>
+    <ul class="checks" id="checks"></ul>
+    <dl>
+      <dt>Tabellenwert I<sub>z</sub></dt><dd id="dTab"></dd>
+      <dt>Faktor Temperatur × Häufung</dt><dd id="dFak"></dd>
+      <dt>Belastbarkeit nach Korrektur</dt><dd id="dIz"></dd>
+      <dt>Spannungsfall bei diesem Querschnitt</dt><dd id="dDu"></dd>
+    </dl>
+    <button class="btn" type="button" id="share">Link zu dieser Rechnung kopieren</button>
+  </section>
+
+  <div class="note">
+    <p><b>Wichtig:</b> Werte für Kupfer, PVC-Isolierung (70 °C), nach IEC 60364-5-52. Die deutsche DIN VDE 0298-4 rechnet mit 25 °C Umgebung, darum können einzelne Werte leicht abweichen. Vergleiche mit deinem Tabellenbuch.</p>
+    <p>Nicht geprüft: Abschaltbedingung (Schleifenimpedanz), Kurzschlussfestigkeit und Oberschwingungen im Neutralleiter. Die Planung bleibt Sache der Elektrofachkraft.</p>
+  </div>
+</main>
+
+<footer>
+  Open Source, MIT-Lizenz · <a href="https://github.com/kfMarko/spannungsfall">Quellcode auf GitHub</a>
+</footer>
+
+<script type="module">
+import { querschnitt, VERLEGEARTEN, SCHUTZ, TEMPERATUREN, STROMKREISE } from './src/querschnitt.js';
+
+const $ = (id) => document.getElementById(id);
+const form = $('form');
+const de = (v, d = 1) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const mm = (a) => `${a.toLocaleString('de-DE')} mm²`;
+
+$('schutz').add(new Option('Automatisch', ''));
+for (const s of SCHUTZ) $('schutz').add(new Option(`${s} A`, String(s)));
+for (const k of Object.keys(VERLEGEARTEN)) $('verlegeart').add(new Option(`Verlegeart ${k}`, k));
+for (const t of TEMPERATUREN) $('umgebung').add(new Option(`${t} °C`, String(t)));
+for (const n of STROMKREISE) $('stromkreise').add(new Option(n === 1 ? '1 (allein)' : String(n), String(n)));
+$('verlegeart').value = 'C';
+$('umgebung').value = '30';
+
+const val = (n) => form.elements[n].value;
+const zahl = (n) => { const s = String(val(n)).replace(',', '.').trim(); return s === '' ? NaN : Number(s); };
+
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
+  const el = form.elements[k];
+  if (!el) continue;
+  if (el instanceof RadioNodeList) { for (const r of el) r.checked = r.value === v; } else el.value = v;
+}
+
+function rechne() {
+  const box = $('box');
+  $('vaText').textContent = VERLEGEARTEN[val('verlegeart')];
+  try {
+    const laenge = zahl('laenge');
+    const e = {
+      netz: val('netz'),
+      strom: zahl('strom'),
+      schutz: val('schutz') ? Number(val('schutz')) : undefined,
+      verlegeart: val('verlegeart'),
+      umgebung: Number(val('umgebung')),
+      stromkreise: Number(val('stromkreise')),
+      laenge: laenge > 0 ? laenge : undefined,
+      grenzProzent: zahl('grenz'),
+    };
+    if (e.laenge && !(e.grenzProzent > 0)) throw new RangeError('Grenzwert muss größer als 0 sein.');
+    const r = querschnitt(e);
+    if (r.querschnitt === null) {
+      box.className = 'box bad';
+      $('erg').textContent = '> 120';
+      $('verdict').innerHTML = '<b>Außerhalb der Tabelle</b>Mehrere Leitungen parallel oder anders verlegen';
+      $('details').hidden = true;
+    } else {
+      box.className = 'box ok';
+      $('erg').textContent = mm(r.querschnitt);
+      $('verdict').innerHTML = r.grund === 'spannungsfall'
+        ? `<b>Wegen Spannungsfall</b>mit Sicherung ${r.schutz} A`
+        : `<b>Mindestquerschnitt</b>mit Sicherung ${r.schutz} A`;
+      $('details').hidden = false;
+      const li = [];
+      li.push(`<li>Strom: ${de(e.strom)} A ≤ Sicherung ${r.schutz} A</li>`);
+      li.push(`<li${r.grund === 'strom' ? ' class="main"' : ''}>Belastbarkeit braucht mindestens ${mm(r.nachStrom)}</li>`);
+      if (r.nachSpannung !== null) li.push(`<li${r.grund === 'spannungsfall' ? ' class="main"' : ''}>Spannungsfall bis ${de(e.grenzProzent)} % braucht mindestens ${mm(r.nachSpannung)}</li>`);
+      $('checks').innerHTML = li.join('');
+      $('dTab').textContent = `${de(r.izTabelle)} A`;
+      $('dFak').textContent = `${r.faktorTemperatur.toLocaleString('de-DE')} × ${r.faktorHaeufung.toLocaleString('de-DE')} = ${de(r.faktor, 2)}`;
+      $('dIz').textContent = `${de(r.iz)} A ≥ ${r.schutz} A`;
+      $('dDu').textContent = r.spannungsfall ? `${de(r.spannungsfall.prozent, 2)} %` : 'nicht geprüft';
+    }
+    const p = new URLSearchParams();
+    for (const n of ['netz', 'strom', 'schutz', 'verlegeart', 'umgebung', 'stromkreise', 'laenge', 'grenz']) p.set(n, val(n));
+    history.replaceState(null, '', '#' + p);
+  } catch (err) {
+    box.className = 'box err';
+    $('erg').textContent = '–';
+    $('verdict').innerHTML = `<b>Eingabe prüfen</b>${err.message}`;
+    $('details').hidden = true;
+  }
+}
+
+form.addEventListener('input', rechne);
+form.addEventListener('change', rechne);
+$('share').addEventListener('click', async () => {
+  try {
+    if (navigator.share) await navigator.share({ title: 'Querschnitt', url: location.href });
+    else { await navigator.clipboard.writeText(location.href); $('share').textContent = 'Link kopiert'; }
+  } catch { /* abgebrochen */ }
+});
+rechne();
+</script>
+</body>
+</html>
