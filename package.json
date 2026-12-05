@@ -1,0 +1,11 @@
+{
+  "name": "spannungsfall",
+  "version": "0.1.0",
+  "description": "Spannungsfall auf Leitungen berechnen (1~, 3~, DC). Ohne Abhängigkeiten, im Browser und in Node.js.",
+  "type": "module",
+  "main": "src/spannungsfall.js",
+  "scripts": { "test": "node --test" },
+  "keywords": ["spannungsfall", "elektro", "elektriker", "leitung", "querschnitt", "handwerk"],
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}

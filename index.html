@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spannungsfall-Rechner für Elektriker</title>
+<meta name="description" content="Spannungsfall auf Leitungen berechnen: Wechselstrom, Drehstrom und Gleichstrom. Mit Mindestquerschnitt und maximaler Leitungslänge. Kostenlos, im Browser.">
+<meta name="theme-color" content="#24272b">
+<style>
+:root{
+  --bg:#f3f4f5;--card:#fff;--ink:#1b1d20;--muted:#646a71;--line:#e1e3e6;
+  --brand:#24272b;--accent:#ffc83d;--accent-ink:#2b2100;
+  --ok:#1e7a3c;--ok-bg:#e3f4e8;--warn:#9a5b00;--warn-bg:#fff1dc;--bad:#b3261e;--bad-bg:#fde7e5;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{background:var(--brand);color:#fff;padding-top:env(safe-area-inset-top)}
+header .wrap{padding-block:20px 22px}
+h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+header p{margin:6px 0 0;color:#c9ccd0;font-size:15px}
+main{padding-block:14px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+
+.result{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top);margin-inline:-4px}
+.result .box{border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 4px 14px rgba(0,0,0,.08);background:var(--card)}
+.result .pct{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+.result .txt{font-size:14px;line-height:1.3;min-width:0}
+.result .txt b{display:block;font-size:15px}
+.box.ok{background:var(--ok-bg);color:var(--ok)}
+.box.warn{background:var(--warn-bg);color:var(--warn)}
+.box.bad{background:var(--bad-bg);color:var(--bad)}
+.box.err{background:var(--card);color:var(--muted)}
+
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:16px;display:flex;flex-direction:column;gap:16px}
+.card h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field > label,.field > .lbl{font-weight:600;font-size:15px}
+.field small{color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.num{position:relative}
+.num input,select{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--bg);padding:0 52px 0 14px;font-size:18px;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+.num input:invalid{box-shadow:inset 0 0 0 2px var(--bad)}
+.num .unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:15px}
+select{padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,#646a71 50%),linear-gradient(135deg,#646a71 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat}
+
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:9px;font-weight:600;font-size:15px;color:var(--muted);text-align:center;padding:0 6px;line-height:1.15}
+.seg input:checked + span{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg input:focus-visible + span{outline:3px solid var(--accent);outline-offset:1px}
+
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:10px 12px}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.note{background:#eef0f2;border-radius:12px;padding:12px 14px;font-size:14px;color:#3b3f44}
+.note p{margin:0}
+.note p + p{margin-top:6px}
+.formula{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;background:var(--bg);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:12px;border:0;font-weight:600;cursor:pointer;background:var(--brand);color:#fff}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 0 calc(24px + env(safe-area-inset-bottom))}
+footer a{color:inherit}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Spannungs<span>fall</span></h1>
+  <p>Für Wechselstrom, Drehstrom und Gleichstrom. Rechnet sofort beim Tippen.</p>
+</div></header>
+
+<main class="wrap">
+  <div class="result" aria-live="polite">
+    <div class="box err" id="box">
+      <div class="pct" id="pct">–</div>
+      <div class="txt" id="verdict"><b>Werte eingeben</b></div>
+    </div>
+  </div>
+
+  <form class="card" id="form" novalidate onsubmit="return false">
+    <h2>Netz</h2>
+    <div class="seg" role="radiogroup" aria-label="Netzart">
+      <label><input type="radio" name="netz" value="1" checked><span>230 V<br>1~</span></label>
+      <label><input type="radio" name="netz" value="3"><span>400 V<br>3~</span></label>
+      <label><input type="radio" name="netz" value="dc"><span>Gleich&shy;strom</span></label>
+    </div>
+    <div class="two">
+      <div class="field">
+        <label for="spannung">Spannung</label>
+        <div class="num"><input id="spannung" name="spannung" type="number" inputmode="decimal" min="1" step="any" value="230" required><span class="unit">V</span></div>
+      </div>
+      <div class="field" id="cosField">
+        <label for="cosphi">cos φ</label>
+        <div class="num"><input id="cosphi" name="cosphi" type="number" inputmode="decimal" min="0.1" max="1" step="0.01" value="1" required></div>
+      </div>
+    </div>
+
+    <h2>Last</h2>
+    <div class="seg" role="radiogroup" aria-label="Eingabe als">
+      <label><input type="radio" name="art" value="strom" checked><span>Strom</span></label>
+      <label><input type="radio" name="art" value="leistung"><span>Leistung</span></label>
+    </div>
+    <div class="field">
+      <label for="last" id="lastLbl">Strom</label>
+      <div class="num"><input id="last" name="last" type="number" inputmode="decimal" min="0.01" step="any" value="16" required><span class="unit" id="lastUnit">A</span></div>
+      <small id="lastHint" hidden></small>
+    </div>
+
+    <h2>Leitung</h2>
+    <div class="two">
+      <div class="field">
+        <label for="laenge">Länge</label>
+        <div class="num"><input id="laenge" name="laenge" type="number" inputmode="decimal" min="0.1" step="any" value="15" required><span class="unit">m</span></div>
+      </div>
+      <div class="field">
+        <label for="querschnitt">Querschnitt</label>
+        <select id="querschnitt" name="querschnitt"></select>
+      </div>
+    </div>
+    <small style="color:var(--muted);font-size:13px;margin-top:-8px">Einfache Länge vom Abgang bis zum Verbraucher. Hin- und Rückleiter rechnet der Rechner selbst.</small>
+    <div class="field">
+      <span class="lbl">Material</span>
+      <div class="seg" role="radiogroup" aria-label="Material">
+        <label><input type="radio" name="material" value="cu" checked><span>Kupfer</span></label>
+        <label><input type="radio" name="material" value="al"><span>Aluminium</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl">Leitertemperatur</span>
+      <div class="seg" role="radiogroup" aria-label="Leitertemperatur">
+        <label><input type="radio" name="temperatur" value="20" checked><span>20 °C</span></label>
+        <label><input type="radio" name="temperatur" value="70"><span>70 °C (Volllast)</span></label>
+      </div>
+      <small>20 °C ist der Tabellenbuch-Wert (κ = 56 für Kupfer). 70 °C rechnet mit warmer Leitung und ist strenger.</small>
+    </div>
+
+    <h2>Grenzwert</h2>
+    <div class="field">
+      <label for="grenz">Erlaubter Spannungsfall</label>
+      <div class="num"><input id="grenz" name="grenz" type="number" inputmode="decimal" min="0.1" step="any" value="3" required><span class="unit">%</span></div>
+      <small>DIN 18015-1 nennt für Wohngebäude höchstens 3 % zwischen Zähler und Verbraucher.</small>
+    </div>
+  </form>
+
+  <section class="card" id="details" hidden>
+    <h2>Ergebnis</h2>
+    <dl>
+      <dt>Spannungsfall</dt><dd id="dVolt"></dd>
+      <dt>Spannung am Verbraucher</dt><dd id="dEnde"></dd>
+      <dt id="dStromLbl">Strom</dt><dd id="dStrom"></dd>
+      <dt>Leitfähigkeit κ</dt><dd id="dKappa"></dd>
+      <dt>Max. Länge bei diesem Querschnitt</dt><dd id="dMaxL"></dd>
+      <dt>Mindestquerschnitt für den Grenzwert</dt><dd id="dMinA"></dd>
+    </dl>
+    <div class="formula" id="formel"></div>
+    <button class="btn" type="button" id="share">Link zu dieser Rechnung kopieren</button>
+  </section>
+
+  <div class="note">
+    <p><b>Wichtig:</b> Der Rechner prüft nur den Spannungsfall. Strombelastbarkeit (Verlegeart, Häufung) und Abschaltbedingungen musst du extra prüfen.</p>
+    <p>Gerechnet wird ohne Blindwiderstand der Leitung, wie im Tabellenbuch. Bei großen Querschnitten ab etwa 50 mm² und cos φ unter 1 liegt der echte Wert etwas höher.</p>
+  </div>
+</main>
+
+<footer>
+  Open Source, MIT-Lizenz · <a href="https://github.com/kfMarko/spannungsfall">Quellcode auf GitHub</a>
+</footer>
+
+<script type="module">
+import { QUERSCHNITTE, NETZ, spannungsfall, mindestQuerschnitt, maxLaenge, stromAusLeistung } from './src/spannungsfall.js';
+
+const form = document.getElementById('form');
+const $ = (id) => document.getElementById(id);
+const sel = $('querschnitt');
+const de = (v, d = 2) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const mm = (a) => `${a.toLocaleString('de-DE')} mm²`;
+
+for (const a of QUERSCHNITTE) sel.add(new Option(mm(a), String(a)));
+sel.value = '1.5';
+
+const val = (name) => form.elements[name].value;
+const zahl = (name) => {
+  const s = String(val(name)).replace(',', '.').trim();
+  return s === '' ? NaN : Number(s);
+};
+
+// Zustand aus dem Link übernehmen (#netz=3&last=32 ...)
+const startParams = new URLSearchParams(location.hash.slice(1));
+for (const [k, v] of startParams) {
+  const el = form.elements[k];
+  if (!el) continue;
+  if (el instanceof RadioNodeList) { for (const r of el) r.checked = r.value === v; }
+  else el.value = v;
+}
+
+let letzteNetz = val('netz');
+
+function aktualisiereFelder() {
+  const netz = val('netz');
+  if (netz !== letzteNetz) {
+    $('spannung').value = NETZ[netz].spannung;
+    letzteNetz = netz;
+  }
+  $('cosField').hidden = netz === 'dc';
+  const leistung = val('art') === 'leistung';
+  $('lastLbl').textContent = leistung ? 'Leistung' : 'Strom';
+  $('lastUnit').textContent = leistung ? 'kW' : 'A';
+}
+
+function rechne() {
+  aktualisiereFelder();
+  const netz = val('netz');
+  const e = {
+    netz,
+    spannung: zahl('spannung'),
+    cosphi: netz === 'dc' ? 1 : zahl('cosphi'),
+    laenge: zahl('laenge'),
+    querschnitt: Number(val('querschnitt')),
+    material: val('material'),
+    temperatur: Number(val('temperatur')),
+  };
+  const grenz = zahl('grenz');
+  const box = $('box');
+  try {
+    if (val('art') === 'leistung') {
+      e.strom = stromAusLeistung({ netz, leistung: zahl('last') * 1000, spannung: e.spannung, cosphi: e.cosphi });
+      $('lastHint').hidden = false;
+      $('lastHint').textContent = `Das sind ${de(e.strom)} A.`;
+    } else {
+      e.strom = zahl('last');
+      $('lastHint').hidden = true;
+    }
+    if (!(grenz > 0)) throw new RangeError('Grenzwert muss größer als 0 sein.');
+    const r = spannungsfall(e);
+    const min = mindestQuerschnitt({ ...e, grenzProzent: grenz });
+    const maxL = maxLaenge({ ...e, grenzProzent: grenz });
+
+    const stufe = r.prozent > grenz ? 'bad' : r.prozent > grenz * 0.8 ? 'warn' : 'ok';
+    box.className = 'box ' + stufe;
+    $('pct').textContent = de(r.prozent) + ' %';
+    $('verdict').innerHTML =
+      stufe === 'bad' ? `<b>Zu hoch</b>Grenze ${de(grenz, 1)} % überschritten`
+      : stufe === 'warn' ? `<b>Knapp</b>unter ${de(grenz, 1)} %, wenig Reserve`
+      : `<b>In Ordnung</b>unter ${de(grenz, 1)} %`;
+
+    $('details').hidden = false;
+    $('dVolt').textContent = `${de(r.volt)} V`;
+    $('dEnde').textContent = `${de(r.spannungAmEnde, 1)} V`;
+    $('dStrom').textContent = `${de(e.strom)} A`;
+    $('dKappa').textContent = de(r.kappa, 1);
+    $('dMaxL').textContent = `${de(maxL, 1)} m`;
+    $('dMinA').textContent = min.genormt ? mm(min.genormt) : 'über 300 mm²';
+    const k = netz === '3' ? '√3' : '2';
+    $('formel').textContent =
+      `ΔU = ${k} · ${de(e.laenge, 1)} m · ${de(e.strom)} A · ${de(e.cosphi)} / (${de(r.kappa, 1)} · ${mm(e.querschnitt)}) = ${de(r.volt)} V`;
+
+    const p = new URLSearchParams();
+    for (const n of ['netz', 'spannung', 'cosphi', 'art', 'last', 'laenge', 'querschnitt', 'material', 'temperatur', 'grenz']) p.set(n, val(n));
+    history.replaceState(null, '', '#' + p);
+  } catch (err) {
+    box.className = 'box err';
+    $('pct').textContent = '–';
+    $('verdict').innerHTML = `<b>Eingabe prüfen</b>${err.message}`;
+    $('details').hidden = true;
+  }
+}
+
+form.addEventListener('input', rechne);
+form.addEventListener('change', rechne);
+
+$('share').addEventListener('click', async () => {
+  const btn = $('share');
+  try {
+    if (navigator.share) await navigator.share({ title: 'Spannungsfall', url: location.href });
+    else { await navigator.clipboard.writeText(location.href); btn.textContent = 'Link kopiert'; }
+  } catch { /* Teilen abgebrochen */ }
+});
+
+rechne();
+</script>
+</body>
+</html>
